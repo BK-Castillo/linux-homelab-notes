@@ -1,1 +1,46 @@
 Nginx web root: /var/www/html | Reload service: sudo systemctl reload nginx
+Dec 24, 2026 - Dec 27, 2026
+
+I started to do some simple hands-on linux server and commandline work.
+
+objectives:
+1. Install nginx
+2. Terminal codes
+3. Firewalls
+4. Logs 
+
+
+To set up my own HTML file on a server:
+1. `cd /var/www/html` - Changes directory so I can access the web server's root folder.
+2. `ls -l` - Lets me view the contents of the directory in long format (permissions, owner, size).
+3. `sudo mv index.nginx-debian.html index.nginx-debian.html.bak` - `mv` means move files, which inside the same folder renames files. The first filename is the original name, and the second creates a backup (.bak).
+4. `sudo nano index.html` - Opens the nano text editor in the Linux terminal and creates a new file named `index.html` where we write our HTML code. (`Ctrl+O` + `Enter` to save, `Ctrl+X` to exit).
+5. `sudo systemctl reload nginx` - Reloads Nginx so the new webpage goes live without dropping connections (restart nginix).
+
+Setup firewall and manipulation
+
+1. Enable UFW and block HTTP (Port 80):
+   - `sudo ufw enable` - Turns on the Uncomplicated Firewall.
+   - `sudo ufw deny 80` - Blocks incoming traffic on port 80.
+
+2. Troubleshooting Why Port 80 Still Connected:
+   - Issue 1 (Loopback traffic): Testing `http://localhost` (`127.0.0.1`) bypassed the block because UFW trusts internal loopback traffic by default. Testing with the VM's real IP (`hostname -I` -> `http://<VM_IP>`) forces traffic through the network interface.
+   - Issue 2 (Rule order): Running `sudo ufw status numbered` showed `Nginx Full` (`ALLOW IN`) sitting at rule #1 above `80 DENY IN`. Firewalls read rules top-to-bottom ("first match wins"), so UFW allowed the traffic before reaching the deny rule.
+
+3. Fixing the Rule Order to Block Traffic:
+   - `sudo ufw status numbered` - Lists active rules with their line numbers.
+   - `sudo ufw delete 1` - Deletes the overriding `Nginx Full` allow rule at the top so `80 DENY IN` becomes the first match. (Confirmed working when `http://<VM_IP>` refused to connect).
+
+4. Re-allowing Port 80 & Restoring Nginx:
+   - `sudo ufw delete deny 80` - Removes the block rule.
+   - `sudo ufw allow 80` (or `sudo ufw allow 'Nginx Full'`) - Allows incoming web traffic again.
+   - *(Note: After running `sudo apt purge nginx`, reinstalling with `sudo apt install nginx -y` leaves the service inactive until started manually).*
+   - `sudo systemctl start nginx` - Starts the Nginx background service.
+   - `sudo systemctl enable nginx` - Sets Nginx to start automatically on boot.
+   - `sudo systemctl status nginx` - Confirms `Active: active (running
+
+viewing logs
+
+1. open the index html you have created alongside an empty terminal
+2.  sudo tail -f /var/log/nginx/access.log - tail displays the last ten lines of a text file (nginx logs) -f means follow which keeps file open and the last is the directory where these logs are stored.
+3. refresh the page or add a non-existent page to the link and watch the terminal display information/ logs on website (ip, namea, browser, version, port number etc.,) 
