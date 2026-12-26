@@ -1,0 +1,1 @@
+Nginx web root: /var/www/html | Reload service: sudo systemctl reload nginx
